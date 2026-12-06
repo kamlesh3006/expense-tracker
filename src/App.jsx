@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 import Auth from './Auth'
+import Dashboard from './Dashboard'
 
 export default function App() {
   const [session, setSession] = useState(null)
@@ -24,13 +25,5 @@ export default function App() {
   if (loading) return <p>Loading...</p>
   if (!session) return <Auth />
 
-  const name = session.user.user_metadata?.name || session.user.email
-
-  return (
-    <div style={{ maxWidth: 600, margin: '40px auto', padding: 16 }}>
-      <h2>Hi, {name} 👋</h2>
-      <p>You're logged in. Expenses coming next.</p>
-      <button onClick={() => supabase.auth.signOut()}>Log out</button>
-    </div>
-  )
+  return <Dashboard session={session} />
 }
