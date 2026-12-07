@@ -2,33 +2,38 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 import ExpenseForm from './ExpenseForm'
 import ExpenseList from './ExpenseList'
+import BalanceCard from './BalanceCard'
 
 export default function Dashboard({ session }) {
   const [profiles, setProfiles] = useState([])
   const [expenses, setExpenses] = useState([])
   const [loading, setLoading] = useState(true)
+  const [settlements, setSettlements] = useState([])
   const [error, setError] = useState('')
 
   const loadData = useCallback(async () => {
-    const [p, e] = await Promise.all([
-      supabase.from('profiles').select('id, name'),
-      supabase
+    const [p, e, s] = await Promise.all([
+        supabase.from('profiles').select('id, name'),
+        supabase
         .from('expenses')
         .select('*')
         .order('expense_date', { ascending: false })
         .order('created_at', { ascending: false }),
+        supabase.from('settlements').select('*'),
     ])
 
-    const err = p.error || e.error
+    const err = p.error || e.error || s.error
     if (err) {
-      setError(err.message)
+        setError(err.message)
     } else {
-      setProfiles(p.data)
-      setExpenses(e.data)
-      setError('')
+        setProfiles(p.data)
+        setExpenses(e.data)
+        setSettlements(s.data)
+        setError('')
     }
     setLoading(false)
-  }, [])
+    }, [])
+
 
   useEffect(() => {
     loadData()
@@ -60,6 +65,13 @@ export default function Dashboard({ session }) {
 
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
+
+        <BalanceCard
+        expenses={expenses}
+        settlements={settlements}
+        profiles={profiles}
+        userId={session.user.id}
+        />
       <ExpenseForm
         profiles={profiles}
         userId={session.user.id}
