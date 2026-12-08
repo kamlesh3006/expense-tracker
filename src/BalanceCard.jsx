@@ -1,11 +1,12 @@
 import { calculateBalance } from './balance'
+import SettleUp from './SettleUp'
 
 const money = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
 })
 
-export default function BalanceCard({ expenses, settlements, profiles, userId }) {
+export default function BalanceCard({ expenses, settlements, profiles, userId, onSettled }) {
   const other = profiles.find((p) => p.id !== userId)
 
   if (!other) {
@@ -32,11 +33,14 @@ export default function BalanceCard({ expenses, settlements, profiles, userId })
   }
 
   return (
-    <div style={cardStyle}>
-      <div style={{ fontSize: 13, opacity: 0.7 }}>Balance</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color }}>{message}</div>
-    </div>
-  )
+  <div style={cardStyle}>
+    <div style={{ fontSize: 13, opacity: 0.7 }}>Balance</div>
+    <div style={{ fontSize: 22, fontWeight: 700, color }}>{message}</div>
+    {net !== 0 && (
+      <SettleUp net={net} other={other} userId={userId} onSettled={onSettled} />
+    )}
+  </div>
+)
 }
 
 const cardStyle = {

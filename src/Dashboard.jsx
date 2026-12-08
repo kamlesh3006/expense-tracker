@@ -67,10 +67,11 @@ export default function Dashboard({ session }) {
 
 
         <BalanceCard
-        expenses={expenses}
-        settlements={settlements}
-        profiles={profiles}
-        userId={session.user.id}
+          expenses={expenses}
+          settlements={settlements}
+          profiles={profiles}
+          userId={session.user.id}
+          onSettled={loadData}
         />
       <ExpenseForm
         profiles={profiles}
@@ -84,6 +85,24 @@ export default function Dashboard({ session }) {
         userId={session.user.id}
         onDelete={handleDelete}
       />
+
+      {settlements.length > 0 && (
+        <div>
+          <h3>Settlements</h3>
+          <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 6 }}>
+            {[...settlements]
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))
+              .map((s) => {
+                const nameOf = (id) => profiles.find((p) => p.id === id)?.name || 'Unknown'
+                return (
+                  <li key={s.id} style={{ fontSize: 14, opacity: 0.85 }}>
+                    {s.settled_on} · {nameOf(s.from_user)} paid {nameOf(s.to_user)} ₹{Number(s.amount).toFixed(2)}
+                  </li>
+                )
+              })}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
