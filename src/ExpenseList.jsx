@@ -6,7 +6,7 @@ const money = new Intl.NumberFormat('en-IN', {
 export default function ExpenseList({ expenses, profiles, userId, onDelete }) {
   const nameOf = (id) => profiles.find((p) => p.id === id)?.name || 'Unknown'
 
-  if (expenses.length === 0) return <p>No expenses yet. Add your first one!</p>
+  if (expenses.length === 0) return <p>No expenses match these filters.</p>
 
   return (
     <div>
