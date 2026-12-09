@@ -22,7 +22,7 @@ export default function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  if (loading) return <p>Loading...</p>
+  if (loading) return <p className="app muted">Loading...</p>
   if (!session) return <Auth />
 
   return <Dashboard session={session} />

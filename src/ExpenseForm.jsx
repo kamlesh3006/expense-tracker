@@ -16,7 +16,7 @@ const CATEGORIES = [
 // Local date as YYYY-MM-DD (toISOString would give the UTC date)
 const today = () => new Date().toLocaleDateString('en-CA')
 
-export default function ExpenseForm({ profiles, userId, onAdded }) {
+export default function ExpenseForm({ profiles, userId, onSaved, onClose }) {
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(today())
   const [category, setCategory] = useState('Food')
@@ -40,78 +40,71 @@ export default function ExpenseForm({ profiles, userId, onAdded }) {
       is_shared: isShared,
     })
 
-    if (error) {
-      setError(error.message)
-    } else {
-      setAmount('')
-      setNote('')
-      onAdded()
-    }
+    if (error) setError(error.message)
+    else onSaved()
     setBusy(false)
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: 'grid', gap: 10, margin: '16px 0' }}
-    >
-      <h3>Add expense</h3>
+    <div className="overlay" onClick={onClose}>
+      <form className="sheet stack" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
+        <div className="row-between">
+          <h3 style={{ margin: 0 }}>Add expense</h3>
+          <button type="button" className="btn btn-ghost btn-small" onClick={onClose}>
+            Close
+          </button>
+        </div>
 
-      <input
-        type="number"
-        inputMode="decimal"
-        step="0.01"
-        min="0.01"
-        placeholder="Amount (₹)"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        required
-      />
+        <input
+          className="amount-input"
+          type="number"
+          inputMode="decimal"
+          step="0.01"
+          min="0.01"
+          placeholder="₹ 0.00"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          autoFocus
+          required
+        />
 
-      <input
-        type="date"
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-        required
-      />
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          {CATEGORIES.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
 
-      <select value={category} onChange={(e) => setCategory(e.target.value)}>
-        {CATEGORIES.map((c) => (
-          <option key={c}>{c}</option>
-        ))}
-      </select>
+        <input
+          placeholder="Note (optional)"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
 
-      <input
-        placeholder="Note (optional)"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
 
-      <label>
-        Paid by{' '}
         <select value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
           {profiles.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}
+              Paid by {p.name}
             </option>
           ))}
         </select>
-      </label>
 
-      <label>
-        <input
-          type="checkbox"
-          checked={isShared}
-          onChange={(e) => setIsShared(e.target.checked)}
-        />{' '}
-        Shared expense (split equally)
-      </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={isShared}
+            onChange={(e) => setIsShared(e.target.checked)}
+          />
+          Shared expense (split equally)
+        </label>
 
-      <button type="submit" disabled={busy}>
-        {busy ? 'Saving...' : 'Add expense'}
-      </button>
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          {busy ? 'Saving...' : 'Add expense'}
+        </button>
 
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
-    </form>
+        {error && <p className="error">{error}</p>}
+      </form>
+    </div>
   )
 }

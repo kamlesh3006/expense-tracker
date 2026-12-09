@@ -12,6 +12,8 @@ export default function Dashboard({ session }) {
   const [expenses, setExpenses] = useState([])
   const [loading, setLoading] = useState(true)
   const [settlements, setSettlements] = useState([])
+  const [tab, setTab] = useState('expenses')
+  const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
 
   // Filter state - defaults to the current month
@@ -84,76 +86,97 @@ const filteredExpenses = expenses.filter(
       (filters.type === 'shared' ? x.is_shared : !x.is_shared))
 )
 
-  if (loading) return <p>Loading...</p>
+  if (loading) return <p className="app muted">Loading...</p>
 
-  return (
-    <div style={{ maxWidth: 600, margin: "0 auto", padding: 16 }}>
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <h2>Hi, {me?.name || session.user.email} 👋</h2>
-        <button onClick={() => supabase.auth.signOut()}>Log out</button>
-      </header>
+const nameOf = (id) => profiles.find((p) => p.id === id)?.name || 'Unknown'
 
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
+return (
+  <div className="app">
+    <header className="topbar">
+      <div>
+        <div className="muted small">Welcome back</div>
+        <h1>{me?.name || session.user.email}</h1>
+      </div>
+      <button className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>
+        Log out
+      </button>
+    </header>
 
-      <BalanceCard
-        expenses={expenses}
-        settlements={settlements}
-        profiles={profiles}
-        userId={session.user.id}
-        onSettled={loadData}
-      />
+    {error && <p className="error">{error}</p>}
 
+    <BalanceCard
+      expenses={expenses}
+      settlements={settlements}
+      profiles={profiles}
+      userId={session.user.id}
+      onSettled={loadData}
+    />
+
+    <div className="tabs">
+      <button className={tab === 'expenses' ? 'active' : ''} onClick={() => setTab('expenses')}>
+        Expenses
+      </button>
+      <button className={tab === 'insights' ? 'active' : ''} onClick={() => setTab('insights')}>
+        Insights
+      </button>
+    </div>
+
+    <Filters
+      filters={filters}
+      setFilters={setFilters}
+      months={months}
+      categories={categories}
+      profiles={profiles}
+    />
+
+    {tab === 'expenses' ? (
+      <>
+        <ExpenseList
+          expenses={filteredExpenses}
+          profiles={profiles}
+          userId={session.user.id}
+          onDelete={handleDelete}
+        />
+
+        {settlements.length > 0 && (
+          <div>
+            <h3>Settlements</h3>
+            <ul className="list">
+              {[...settlements]
+                .sort((a, b) => b.created_at.localeCompare(a.created_at))
+                .map((s) => (
+                  <li key={s.id} className="item small">
+                    <span>
+                      {nameOf(s.from_user)} paid {nameOf(s.to_user)}
+                    </span>
+                    <span className="muted">
+                      ₹{Number(s.amount).toFixed(2)} · {s.settled_on}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
+      </>
+    ) : (
+      <Summary expenses={filteredExpenses} profiles={profiles} />
+    )}
+
+    <button className="fab" onClick={() => setShowForm(true)} aria-label="Add expense">
+      +
+    </button>
+
+    {showForm && (
       <ExpenseForm
         profiles={profiles}
         userId={session.user.id}
-        onAdded={loadData}
+        onClose={() => setShowForm(false)}
+        onSaved={() => {
+          setShowForm(false)
+          loadData()
+        }}
       />
-
-      <Filters
-        filters={filters}
-        setFilters={setFilters}
-        months={months}
-        categories={categories}
-        profiles={profiles}
-      />
-
-      <Summary expenses={filteredExpenses} profiles={profiles} />
-
-      <ExpenseList
-        expenses={expenses}
-        profiles={profiles}
-        userId={session.user.id}
-        onDelete={handleDelete}
-      />
-
-      {settlements.length > 0 && (
-        <div>
-          <h3>Settlements</h3>
-          <ul
-            style={{ listStyle: "none", padding: 0, display: "grid", gap: 6 }}
-          >
-            {[...settlements]
-              .sort((a, b) => b.created_at.localeCompare(a.created_at))
-              .map((s) => {
-                const nameOf = (id) =>
-                  profiles.find((p) => p.id === id)?.name || "Unknown";
-
-                return (
-                  <li key={s.id} style={{ fontSize: 14, opacity: 0.85 }}>
-                    {s.settled_on} · {nameOf(s.from_user)} paid{" "}
-                    {nameOf(s.to_user)} ₹{Number(s.amount).toFixed(2)}
-                  </li>
-                );
-              })}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
+    )}
+  </div>
+)
 }

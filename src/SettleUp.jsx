@@ -44,42 +44,39 @@ export default function SettleUp({ net, other, userId, onSettled }) {
   }
 
   if (!open) {
-    return (
-      <button onClick={openForm} style={{ marginTop: 10 }}>
-        Settle up
-      </button>
-    )
-  }
-
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: 'grid', gap: 8, marginTop: 10 }}
-    >
-      <div style={{ fontSize: 13, opacity: 0.8 }}>
-        {owedToMe
-          ? `Record that ${other.name} paid you`
-          : `Record that you paid ${other.name}`}
-      </div>
-      <input
-        type="number"
-        inputMode="decimal"
-        step="0.01"
-        min="0.01"
-        max={maxAmount}
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        required
-      />
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-        <button type="submit" disabled={busy}>
-          {busy ? 'Saving...' : 'Confirm'}
-        </button>
-        <button type="button" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </div>
-      {error && <p style={{ color: 'crimson', margin: 0 }}>{error}</p>}
-    </form>
+    <button className="btn btn-primary" onClick={openForm} style={{ marginTop: 10 }}>
+      Settle up
+    </button>
   )
+}
+
+return (
+  <form onSubmit={handleSubmit} className="stack" style={{ marginTop: 10 }}>
+    <div className="muted small">
+      {owedToMe
+        ? `Record that ${other.name} paid you`
+        : `Record that you paid ${other.name}`}
+    </div>
+    <input
+      type="number"
+      inputMode="decimal"
+      step="0.01"
+      min="0.01"
+      max={maxAmount}
+      value={amount}
+      onChange={(e) => setAmount(e.target.value)}
+      required
+    />
+    <div className="row-between">
+      <button className="btn btn-primary" type="submit" disabled={busy} style={{ flex: 1 }}>
+        {busy ? 'Saving...' : 'Confirm'}
+      </button>
+      <button className="btn" type="button" onClick={() => setOpen(false)} style={{ flex: 1 }}>
+        Cancel
+      </button>
+    </div>
+    {error && <p className="error">{error}</p>}
+  </form>
+)
 }
