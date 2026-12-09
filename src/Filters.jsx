@@ -11,7 +11,7 @@ export default function Filters({ filters, setFilters, months, categories, profi
     setFilters((f) => ({ ...f, [key]: e.target.value }))
 
   return (
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '16px 0' }}>
+    <div className="filters">
       <select value={filters.month} onChange={update('month')}>
         <option value="all">All months</option>
         {months.map((m) => (

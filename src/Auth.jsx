@@ -28,10 +28,16 @@ export default function Auth() {
   }
 
   return (
-    <div style={{ maxWidth: 360, margin: '60px auto', padding: 16 }}>
-      <h2>{mode === 'login' ? 'Log in' : 'Create account'}</h2>
+  <div className="auth">
+    <div className="card stack">
+      <div>
+        <h1>Duo Expense</h1>
+        <div className="muted small">Shared expenses for two</div>
+      </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 12 }}>
+      <h3>{mode === 'login' ? 'Log in' : 'Create account'}</h3>
+
+      <form onSubmit={handleSubmit} className="stack">
         {mode === 'signup' && (
           <input
             placeholder="Your name"
@@ -55,22 +61,21 @@ export default function Auth() {
           minLength={6}
           required
         />
-        <button type="submit" disabled={busy}>
+        <button className="btn btn-primary" type="submit" disabled={busy}>
           {busy ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Sign up'}
         </button>
       </form>
 
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
 
-      <p>
-        {mode === 'login' ? 'No account yet? ' : 'Already registered? '}
-        <button
-          type="button"
-          onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-        >
-          {mode === 'login' ? 'Sign up' : 'Log in'}
-        </button>
-      </p>
+      <button
+        type="button"
+        className="btn btn-ghost"
+        onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
+      >
+        {mode === 'login' ? 'No account yet? Sign up' : 'Already registered? Log in'}
+      </button>
     </div>
-  )
+  </div>
+)
 }
