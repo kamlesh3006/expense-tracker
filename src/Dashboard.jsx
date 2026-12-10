@@ -6,6 +6,7 @@ import ExpenseList from './ExpenseList'
 import BalanceCard from './BalanceCard'
 import Filters from './Filters'
 import Summary from './Summary'
+import Charts from './Charts'
 
 export default function Dashboard({ session }) {
   const [profiles, setProfiles] = useState([])
@@ -80,6 +81,13 @@ const categories = useMemo(
 const filteredExpenses = expenses.filter(
   (x) =>
     (filters.month === 'all' || x.expense_date.startsWith(filters.month)) &&
+    (filters.category === 'all' || x.category === filters.category) &&
+    (filters.person === 'all' || x.paid_by === filters.person) &&
+    (filters.type === 'all' ||
+      (filters.type === 'shared' ? x.is_shared : !x.is_shared))
+)
+const trendExpenses = expenses.filter(
+  (x) =>
     (filters.category === 'all' || x.category === filters.category) &&
     (filters.person === 'all' || x.paid_by === filters.person) &&
     (filters.type === 'all' ||
@@ -160,7 +168,10 @@ return (
         )}
       </>
     ) : (
-      <Summary expenses={filteredExpenses} profiles={profiles} />
+      <>
+        <Summary expenses={filteredExpenses} profiles={profiles} />
+        <Charts expenses={filteredExpenses} trendExpenses={trendExpenses} />
+</>
     )}
 
     <button className="fab" onClick={() => setFormTarget('new')} aria-label="Add expense">
