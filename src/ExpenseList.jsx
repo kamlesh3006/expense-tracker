@@ -2,8 +2,7 @@ const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 
 const shortDate = (d) =>
   new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-
-export default function ExpenseList({ expenses, profiles, userId, onDelete }) {
+export default function ExpenseList({ expenses, profiles, userId, onDelete, onEdit }) {
   const nameOf = (id) => profiles.find((p) => p.id === id)?.name || 'Unknown'
 
   if (expenses.length === 0) {
@@ -24,15 +23,17 @@ export default function ExpenseList({ expenses, profiles, userId, onDelete }) {
               <span className={`pill ${x.is_shared ? 'pill-shared' : ''}`}>
                 {x.is_shared ? 'Shared' : 'Personal'}
               </span>
+              {x.is_shared && Number(x.payer_share) !== 50 && (
+                <span> · {Number(x.payer_share)}/{100 - Number(x.payer_share)}</span>
+              )}
             </div>
           </div>
           <div className="item-amount">
             {money.format(x.amount)}
             {x.created_by === userId && (
               <div className="item-actions">
-                <button className="btn btn-small btn-danger" onClick={() => onDelete(x.id)}>
-                  Delete
-                </button>
+                <button className="btn btn-small" onClick={() => onEdit(x)}>Edit</button>
+                <button className="btn btn-small btn-danger" onClick={() => onDelete(x.id)}>Delete</button>
               </div>
             )}
           </div>
