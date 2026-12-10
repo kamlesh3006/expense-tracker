@@ -13,7 +13,7 @@ export default function Dashboard({ session }) {
   const [loading, setLoading] = useState(true)
   const [settlements, setSettlements] = useState([])
   const [tab, setTab] = useState('expenses')
-  const [showForm, setShowForm] = useState(false)
+  const [formTarget, setFormTarget] = useState(null)
   const [error, setError] = useState('')
 
   // Filter state - defaults to the current month
@@ -136,6 +136,7 @@ return (
           profiles={profiles}
           userId={session.user.id}
           onDelete={handleDelete}
+          onEdit={setFormTarget}
         />
 
         {settlements.length > 0 && (
@@ -162,17 +163,18 @@ return (
       <Summary expenses={filteredExpenses} profiles={profiles} />
     )}
 
-    <button className="fab" onClick={() => setShowForm(true)} aria-label="Add expense">
+    <button className="fab" onClick={() => setFormTarget('new')} aria-label="Add expense">
       +
     </button>
 
-    {showForm && (
+    {formTarget && (
       <ExpenseForm
+        expense={formTarget === 'new' ? null : formTarget}
         profiles={profiles}
         userId={session.user.id}
-        onClose={() => setShowForm(false)}
+        onClose={() => setFormTarget(null)}
         onSaved={() => {
-          setShowForm(false)
+          setFormTarget(null)
           loadData()
         }}
       />
