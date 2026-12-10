@@ -11,7 +11,6 @@ export default function Summary({ expenses, profiles }) {
   for (const x of expenses) {
     byCategory[x.category] = (byCategory[x.category] || 0) + Number(x.amount)
   }
-  const categoryRows = Object.entries(byCategory).sort((a, b) => b[1] - a[1])
 
   return (
     <div className="card">
@@ -29,19 +28,6 @@ export default function Summary({ expenses, profiles }) {
         </div>
       ))}
 
-      <h4>By category</h4>
-      {categoryRows.length === 0 && <div className="muted small">No data</div>}
-      {categoryRows.map(([cat, value]) => (
-        <div key={cat} style={{ margin: '8px 0' }}>
-          <div className="row-between small">
-            <span>{cat}</span>
-            <span>{money.format(value)}</span>
-          </div>
-          <div className="bar">
-            <div className="bar-fill" style={{ width: `${(value / total) * 100}%` }} />
-          </div>
-        </div>
-      ))}
     </div>
   )
 }
