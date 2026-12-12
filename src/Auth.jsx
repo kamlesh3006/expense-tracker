@@ -31,7 +31,7 @@ export default function Auth() {
   <div className="auth">
     <div className="card stack">
       <div>
-        <h1>Duo Expense</h1>
+        <h1>PairPay</h1>
         <div className="muted small">Shared expenses for two</div>
       </div>
 
