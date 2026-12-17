@@ -12,6 +12,20 @@ export default function Filters({ filters, setFilters, months, categories, profi
 
   return (
     <div className="filters">
+      <input
+        type="search"
+        placeholder="Search notes or category"
+        value={filters.q}
+        onChange={update('q')}
+        style={{ gridColumn: '1 / -1' }}
+      />
+
+      <select value={filters.scope} onChange={update('scope')}>
+        <option value="all">Everyone's expenses</option>
+        <option value="involved">Involving me (my split + personal)</option>
+        <option value="paid">Paid by me only</option>
+      </select>
+
       <select value={filters.month} onChange={update('month')}>
         <option value="all">All months</option>
         {months.map((m) => (

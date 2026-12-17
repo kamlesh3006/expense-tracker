@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabaseClient'
 import ExpenseForm from './ExpenseForm'
@@ -14,7 +13,7 @@ export default function Dashboard({ session }) {
   const [loading, setLoading] = useState(true)
   const [settlements, setSettlements] = useState([])
   const [tab, setTab] = useState('expenses')
-  const [formTarget, setFormTarget] = useState(null)
+  const [formTarget, setFormTarget] = useState(null) // null | 'new' | an expense
   const [error, setError] = useState('')
 
   // Filter state - defaults to the current month
@@ -23,6 +22,8 @@ export default function Dashboard({ session }) {
     category: 'all',
     person: 'all',
     type: 'all',
+    scope: 'all', // 'all' | 'involved' | 'paid'
+    q: '',
   })
 
   const loadData = useCallback(async () => {
@@ -63,133 +64,164 @@ export default function Dashboard({ session }) {
     else loadData()
   }
 
-  const me = profiles.find((p) => p.id === session.user.id)
-
+  const myId = session.user.id
+  const me = profiles.find((p) => p.id === myId)
   const currentMonth = new Date().toLocaleDateString('en-CA').slice(0, 7)
 
-const months = useMemo(() => {
-  const set = new Set(expenses.map((x) => x.expense_date.slice(0, 7)))
-  set.add(currentMonth)
-  return [...set].sort().reverse()
-}, [expenses, currentMonth])
+  const months = useMemo(() => {
+    const set = new Set(expenses.map((x) => x.expense_date.slice(0, 7)))
+    set.add(currentMonth)
+    return [...set].sort().reverse()
+  }, [expenses, currentMonth])
 
-const categories = useMemo(
-  () => [...new Set(expenses.map((x) => x.category))].sort(),
-  [expenses]
-)
+  const categories = useMemo(
+    () => [...new Set(expenses.map((x) => x.category))].sort(),
+    [expenses]
+  )
 
-const filteredExpenses = expenses.filter(
-  (x) =>
-    (filters.month === 'all' || x.expense_date.startsWith(filters.month)) &&
-    (filters.category === 'all' || x.category === filters.category) &&
-    (filters.person === 'all' || x.paid_by === filters.person) &&
-    (filters.type === 'all' ||
-      (filters.type === 'shared' ? x.is_shared : !x.is_shared))
-)
-const trendExpenses = expenses.filter(
-  (x) =>
-    (filters.category === 'all' || x.category === filters.category) &&
-    (filters.person === 'all' || x.paid_by === filters.person) &&
-    (filters.type === 'all' ||
-      (filters.type === 'shared' ? x.is_shared : !x.is_shared))
-)
+  // One shared rule for "whose expenses", used by the list AND the chart.
+  //  all      : everything
+  //  involved : every shared expense (you are always in the split)
+  //             plus personal expenses you paid
+  //  paid     : only expenses you paid, shared or personal
+  const matchesScope = (x) =>
+    filters.scope === 'all' ||
+    (filters.scope === 'involved' && (x.is_shared || x.paid_by === myId)) ||
+    (filters.scope === 'paid' && x.paid_by === myId)
+
+  const matchesType = (x) =>
+    filters.type === 'all' ||
+    (filters.type === 'shared' ? x.is_shared : !x.is_shared)
+
+  const query = filters.q.trim().toLowerCase()
+
+  const filteredExpenses = expenses.filter(
+    (x) =>
+      (filters.month === 'all' || x.expense_date.startsWith(filters.month)) &&
+      (filters.category === 'all' || x.category === filters.category) &&
+      (filters.person === 'all' || x.paid_by === filters.person) &&
+      matchesType(x) &&
+      matchesScope(x) &&
+      (query === '' ||
+        `${x.note || ''} ${x.category}`.toLowerCase().includes(query))
+  )
+
+  // Trend chart: same filters, but ignores the month on purpose
+  const trendExpenses = expenses.filter(
+    (x) =>
+      (filters.category === 'all' || x.category === filters.category) &&
+      (filters.person === 'all' || x.paid_by === filters.person) &&
+      matchesType(x) &&
+      matchesScope(x)
+  )
 
   if (loading) return <p className="app muted">Loading...</p>
 
-const nameOf = (id) => profiles.find((p) => p.id === id)?.name || 'Unknown'
+  const nameOf = (id) => profiles.find((p) => p.id === id)?.name || 'Unknown'
 
-return (
-  <div className="app">
-    <header className="topbar">
-      <div>
-        <div className="muted small">Welcome back</div>
-        <h1>{me?.name || session.user.email}</h1>
-      </div>
-      <button className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>
-        Log out
-      </button>
-    </header>
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div>
+          <div className="muted small">Welcome back</div>
+          <h1>{me?.name || session.user.email}</h1>
+        </div>
+        <button className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>
+          Log out
+        </button>
+      </header>
 
-    {error && <p className="error">{error}</p>}
+      {error && <p className="error">{error}</p>}
 
-    <BalanceCard
-      expenses={expenses}
-      settlements={settlements}
-      profiles={profiles}
-      userId={session.user.id}
-      onSettled={loadData}
-    />
-
-    <div className="tabs">
-      <button className={tab === 'expenses' ? 'active' : ''} onClick={() => setTab('expenses')}>
-        Expenses
-      </button>
-      <button className={tab === 'insights' ? 'active' : ''} onClick={() => setTab('insights')}>
-        Insights
-      </button>
-    </div>
-
-    <Filters
-      filters={filters}
-      setFilters={setFilters}
-      months={months}
-      categories={categories}
-      profiles={profiles}
-    />
-
-    {tab === 'expenses' ? (
-      <>
-        <ExpenseList
-          expenses={filteredExpenses}
-          profiles={profiles}
-          userId={session.user.id}
-          onDelete={handleDelete}
-          onEdit={setFormTarget}
-        />
-
-        {settlements.length > 0 && (
-          <div>
-            <h3>Settlements</h3>
-            <ul className="list">
-              {[...settlements]
-                .sort((a, b) => b.created_at.localeCompare(a.created_at))
-                .map((s) => (
-                  <li key={s.id} className="item small">
-                    <span>
-                      {nameOf(s.from_user)} paid {nameOf(s.to_user)}
-                    </span>
-                    <span className="muted">
-                      ₹{Number(s.amount).toFixed(2)} · {s.settled_on}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        )}
-      </>
-    ) : (
-      <>
-        <Summary expenses={filteredExpenses} profiles={profiles} />
-        <Charts expenses={filteredExpenses} trendExpenses={trendExpenses} />
-</>
-    )}
-
-    <button className="fab" onClick={() => setFormTarget('new')} aria-label="Add expense">
-      +
-    </button>
-
-    {formTarget && (
-      <ExpenseForm
-        expense={formTarget === 'new' ? null : formTarget}
+      {/* The balance always uses ALL expenses, never the filtered list */}
+      <BalanceCard
+        expenses={expenses}
+        settlements={settlements}
         profiles={profiles}
-        userId={session.user.id}
-        onClose={() => setFormTarget(null)}
-        onSaved={() => {
-          setFormTarget(null)
-          loadData()
-        }}
+        userId={myId}
+        onSettled={loadData}
       />
-    )}
-  </div>
-)
+
+      <div className="tabs">
+        <button
+          className={tab === 'expenses' ? 'active' : ''}
+          onClick={() => setTab('expenses')}
+        >
+          Expenses
+        </button>
+        <button
+          className={tab === 'insights' ? 'active' : ''}
+          onClick={() => setTab('insights')}
+        >
+          Insights
+        </button>
+      </div>
+
+      <Filters
+        filters={filters}
+        setFilters={setFilters}
+        months={months}
+        categories={categories}
+        profiles={profiles}
+      />
+
+      {tab === 'expenses' ? (
+        <>
+          <ExpenseList
+            expenses={filteredExpenses}
+            profiles={profiles}
+            userId={myId}
+            onDelete={handleDelete}
+            onEdit={setFormTarget}
+          />
+
+          {settlements.length > 0 && (
+            <div>
+              <h3>Settlements</h3>
+              <ul className="list">
+                {[...settlements]
+                  .sort((a, b) => b.created_at.localeCompare(a.created_at))
+                  .map((s) => (
+                    <li key={s.id} className="item small">
+                      <span>
+                        {nameOf(s.from_user)} paid {nameOf(s.to_user)}
+                      </span>
+                      <span className="muted">
+                        ₹{Number(s.amount).toFixed(2)} · {s.settled_on}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <Summary expenses={filteredExpenses} profiles={profiles} />
+          <Charts expenses={filteredExpenses} trendExpenses={trendExpenses} />
+        </>
+      )}
+
+      <button
+        className="fab"
+        onClick={() => setFormTarget('new')}
+        aria-label="Add expense"
+      >
+        +
+      </button>
+
+      {formTarget && (
+        <ExpenseForm
+          expense={formTarget === 'new' ? null : formTarget}
+          profiles={profiles}
+          userId={myId}
+          onClose={() => setFormTarget(null)}
+          onSaved={() => {
+            setFormTarget(null)
+            loadData()
+          }}
+        />
+      )}
+    </div>
+  )
 }
