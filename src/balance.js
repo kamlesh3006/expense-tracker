@@ -20,3 +20,10 @@ export function calculateBalance(expenses, settlements, meId) {
 
   return Math.round(net * 100) / 100
 }
+// How much of an expense is "mine" (my share of shared + my own personal)
+export function myShare(x, meId) {
+  const amount = Number(x.amount)
+  if (!x.is_shared) return x.paid_by === meId ? amount : 0
+  const payerShare = Number(x.payer_share) / 100
+  return x.paid_by === meId ? amount * payerShare : amount * (1 - payerShare)
+}

@@ -6,6 +6,7 @@ import BalanceCard from './BalanceCard'
 import Filters from './Filters'
 import Summary from './Summary'
 import Charts from './Charts'
+import MySpending from './MySpending'
 
 export default function Dashboard({ session }) {
   const [profiles, setProfiles] = useState([])
@@ -114,6 +115,11 @@ export default function Dashboard({ session }) {
       matchesType(x) &&
       matchesScope(x)
   )
+  const myExpenses = expenses.filter(
+    (x) =>
+      (filters.month === 'all' || x.expense_date.startsWith(filters.month)) &&
+      (filters.category === 'all' || x.category === filters.category)
+  )
 
   if (loading) return <p className="app muted">Loading...</p>
 
@@ -197,6 +203,7 @@ export default function Dashboard({ session }) {
         </>
       ) : (
         <>
+          <MySpending expenses={myExpenses} userId={session.user.id} />
           <Summary expenses={filteredExpenses} profiles={profiles} />
           <Charts expenses={filteredExpenses} trendExpenses={trendExpenses} />
         </>

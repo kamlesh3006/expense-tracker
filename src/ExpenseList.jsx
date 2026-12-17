@@ -1,3 +1,4 @@
+import { myShare } from './balance'
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 
 const shortDate = (d) =>
@@ -20,6 +21,11 @@ export default function ExpenseList({ expenses, profiles, userId, onDelete, onEd
             </div>
             <div className="muted small">
               {shortDate(x.expense_date)} · {nameOf(x.paid_by)} paid{' '}
+              {x.is_shared && (
+                <div className="muted small">
+                  Your share {money.format(myShare(x, userId))}
+                </div>
+              )}
               <span className={`pill ${x.is_shared ? 'pill-shared' : ''}`}>
                 {x.is_shared ? 'Shared' : 'Personal'}
               </span>
